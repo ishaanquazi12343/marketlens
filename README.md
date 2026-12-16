@@ -35,8 +35,8 @@ These describe one historical sample. Different start dates give different numbe
 ## Definitions (simple returns; 252 periods per year for daily data, 12 for monthly)
 
 - Annual return: compound growth rate implied by the series.
-- Annual volatility: sample standard deviation of daily returns × √252.
-- Sharpe: mean excess daily return / standard deviation × √252, using a constant risk-free rate you choose.
+- Annual volatility: sample standard deviation of per-period returns × √(periods per year).
+- Sharpe: mean excess per-period return / standard deviation × √(periods per year), using a constant risk-free rate you choose.
 - Max drawdown: worst fall from a previous peak of cumulative wealth.
 - VaR 95%: loss exceeded in the worst 5% of historical periods (days or months). CVaR: average loss in those periods.
 
