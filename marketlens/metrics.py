@@ -1,4 +1,4 @@
-"""Standard descriptive risk/return statistics. All use daily simple returns and 252 trading days/year."""
+"""Standard descriptive risk/return statistics on simple returns. `ppy` = periods per year (252 for daily data, 12 for monthly)."""
 import numpy as np
 import pandas as pd
 
@@ -9,19 +9,19 @@ def returns(prices):
     return prices.pct_change().dropna()
 
 
-def annualized_return(r):
+def annualized_return(r, ppy=TD):
     """Compound annual growth rate implied by the return series."""
-    return (1 + r).prod() ** (TD / len(r)) - 1
+    return (1 + r).prod() ** (ppy / len(r)) - 1
 
 
-def annualized_vol(r):
-    return r.std(ddof=1) * np.sqrt(TD)
+def annualized_vol(r, ppy=TD):
+    return r.std(ddof=1) * np.sqrt(ppy)
 
 
-def sharpe(r, rf=0.0):
+def sharpe(r, rf=0.0, ppy=TD):
     """Annualized Sharpe ratio using a constant annual risk-free rate rf."""
-    ex = r - rf / TD
-    return ex.mean() / ex.std(ddof=1) * np.sqrt(TD)
+    ex = r - rf / ppy
+    return ex.mean() / ex.std(ddof=1) * np.sqrt(ppy)
 
 
 def max_drawdown(r):
@@ -30,7 +30,7 @@ def max_drawdown(r):
 
 
 def historical_var(r, level=0.95):
-    """One-day historical VaR as a positive loss fraction: the (1-level) quantile of returns, negated."""
+    """One-period historical VaR as a positive loss fraction: the (1-level) quantile of returns, negated."""
     return -np.quantile(r, 1 - level)
 
 
@@ -40,10 +40,10 @@ def historical_cvar(r, level=0.95):
     return -r[r <= q].mean()
 
 
-def summary(prices, rf=0.0):
+def summary(prices, rf=0.0, ppy=TD):
     r = returns(prices)
-    rows = {c: {"Annual return": annualized_return(r[c]), "Annual volatility": annualized_vol(r[c]),
-                "Sharpe": sharpe(r[c], rf), "Max drawdown": max_drawdown(r[c]),
-                "VaR 95% (1 day)": historical_var(r[c]), "CVaR 95% (1 day)": historical_cvar(r[c])}
+    rows = {c: {"Annual return": annualized_return(r[c], ppy), "Annual volatility": annualized_vol(r[c], ppy),
+                "Sharpe": sharpe(r[c], rf, ppy), "Max drawdown": max_drawdown(r[c]),
+                "VaR 95% (1 period)": historical_var(r[c]), "CVaR 95% (1 period)": historical_cvar(r[c])}
             for c in r.columns}
     return pd.DataFrame(rows).T

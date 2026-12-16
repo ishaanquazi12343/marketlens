@@ -42,3 +42,30 @@ def test_risk_contributions_sum_to_one():
 
 def test_synthetic_is_reproducible():
     assert synthetic_prices(seed=3).equals(synthetic_prices(seed=3))
+
+
+def test_monthly_annualization():
+    r = pd.Series([0.01] * 12)
+    assert np.isclose(metrics.annualized_return(r, ppy=12), 1.01**12 - 1)
+    r2 = pd.Series([0.01, -0.01] * 6)
+    assert np.isclose(metrics.annualized_vol(r2, ppy=12), r2.std(ddof=1) * np.sqrt(12))
+
+
+def test_real_series_transformations():
+    from marketlens.real_data import gold_return, sp500_total_return, treasury_proxy_return
+
+    sp = pd.DataFrame({"Date": ["2000-01-01", "2000-02-01"], "SP500": [100.0, 110.0], "Dividend": [12.0, 12.0]})
+    assert np.isclose(sp500_total_return(sp).iloc[0], (110 + 1) / 100 - 1)       # 12/12 = 1 dividend per month
+    g = pd.DataFrame({"Date": ["2000-01", "2000-02"], "Price": [300.0, 330.0]})
+    assert np.isclose(gold_return(g).iloc[0], 0.10)
+    y = pd.DataFrame({"Date": ["2000-01-01", "2000-02-01", "2000-03-01"], "Rate": [6.0, 6.0, 5.0]})
+    t = treasury_proxy_return(y)
+    assert np.isclose(t.iloc[0], 0.06 / 12)                                       # unchanged yield: just the coupon
+    assert np.isclose(t.iloc[1], 0.06 / 12 + 7 * 0.01)                            # yield falls 1 point: price gain ~7%
+
+
+def test_committed_real_table_loads():
+    from marketlens.real_data import load_real_monthly_returns
+
+    r = load_real_monthly_returns()
+    assert r.shape[1] == 3 and len(r) > 500 and r.notna().all().all()
